@@ -40,22 +40,6 @@ function parse_commandline()
     return parse_args(s)
 end
 
-"""
-Simple least-squares fit of a degree-1 polynomial (y = a + b*x) via the normal equations.
-Returns (intercept, slope).
-"""
-function polyfit1(x::Vector{Float64}, y::Vector{Float64})::Tuple{Float64, Float64}
-    n = length(x)
-    sx  = sum(x)
-    sy  = sum(y)
-    sxx = sum(x .* x)
-    sxy = sum(x .* y)
-    denom = n * sxx - sx^2
-    b = (n * sxy - sx * sy) / denom
-    a = (sy - b * sx) / n
-    return (a, b)
-end
-
 function main()
     args = parse_commandline()
 
@@ -87,7 +71,7 @@ function main()
     log_nr    = log.(Float64.(nr_vec))
     log_mr_nr = log.(Float64.(mr_nr_vec))
 
-    (log_A, B) = polyfit1(log_nr, log_mr_nr)
+    (log_A, B) = Tuple([ones(length(log_nr)) log_nr] \ log_mr_nr)
     A_coeff = exp(log_A)
 
     println("Power-law fit: mr*nr = $(round(A_coeff, digits=6)) * nr^$(round(B, digits=6))")

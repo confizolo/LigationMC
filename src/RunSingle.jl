@@ -107,12 +107,7 @@ function main()
     )
 
     # ── Aggregate stages_to_half statistics ──────────────────────────
-    stages_to_half = Float64[]
-    for r in trial_results
-        if r["stages_to_half"] !== nothing
-            push!(stages_to_half, Float64(r["stages_to_half"]))
-        end
-    end
+    stages_to_half = [Float64(r["stages_to_half"]) for r in trial_results if r["stages_to_half"] !== nothing]
 
     if !isempty(stages_to_half)
         mean_s = mean(stages_to_half)

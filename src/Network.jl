@@ -5,7 +5,7 @@ using Random
 using ..DSMC
 using ..PolymerUtils
 
-export NetworkBuilder, add_ring!, process_cyclisation!, largest_component_fraction, degree_distribution
+export NetworkBuilder, add_ring!, process_cyclisation!, largest_component_fraction, largest_component_fractions
 
 mutable struct NetworkBuilder
     graph::SimpleGraph{Int}
@@ -63,25 +63,20 @@ function process_cyclisation!(builder::NetworkBuilder, event::CyclisationEvent, 
 end
 
 function largest_component_fraction(builder::NetworkBuilder)::Float64
-    n = nv(builder.graph)
-    if n == 0
-        return 0.0
-    end
-    cc = connected_components(builder.graph)
-    if isempty(cc)
-        return 0.0
-    end
-    max_len = maximum(length, cc)
-    return Float64(max_len) / Float64(n)
+    return largest_component_fractions(builder)[1]
 end
 
-function degree_distribution(builder::NetworkBuilder)::Dict{Int, Int}
-    deg_dist = Dict{Int, Int}()
-    for v in vertices(builder.graph)
-        d = degree(builder.graph, v)
-        deg_dist[d] = get(deg_dist, d, 0) + 1
+# Node fraction (rings in the largest component / all rings) and mass fraction
+# (monomers in the heaviest component / all ring monomers; the MD gel-point definition).
+function largest_component_fractions(builder::NetworkBuilder)::Tuple{Float64, Float64}
+    n = nv(builder.graph)
+    if n == 0
+        return 0.0, 0.0
     end
-    return deg_dist
+    cc = connected_components(builder.graph)
+    max_len = maximum(length, cc)
+    max_mass = maximum(c -> sum(builder.ring_lengths[c]), cc)
+    return Float64(max_len) / Float64(n), Float64(max_mass) / Float64(sum(builder.ring_lengths))
 end
 
 end

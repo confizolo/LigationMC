@@ -73,11 +73,15 @@ function parse_commandline()
         "--alpha"
             help = "Smoluchowski alpha parameter"
             arg_type = Float64
-            default = 1.0
+            default = 0.5
         "--nu"
             help = "Flory scaling exponent"
             arg_type = Float64
             default = 0.5
+        "--beta"
+            help = "Closure exponent, k2 q^-beta (NaN = 4nu)"
+            arg_type = Float64
+            default = NaN
         "--val_A"
             help = "Valence model parameter A"
             arg_type = Float64
@@ -155,7 +159,7 @@ function main()
         println("Resuming: found $(length(completed_tags)) systems already completed.")
     elseif !isfile(csv_path)
         open(csv_path, "w") do f
-            write(f, "L,mring,nring,mlin,nlin,mean_stages,std_stages,n_trials\n")
+            write(f, "L,mring,nring,mlin,nlin,mean_stages,std_stages,n_trials,mean_stages_mass,std_stages_mass,n_gelled_mass\n")
         end
     end
     
@@ -185,16 +189,12 @@ function main()
             k2=args["k2"],
             alpha=args["alpha"],
             nu=args["nu"],
+            beta=args["beta"],
             val_A=args["val_A"],
             max_steps=args["max_steps"]
         )
         
-        stages_to_half = Float64[]
-        for r in trial_results
-            if r["stages_to_half"] !== nothing
-                push!(stages_to_half, Float64(r["stages_to_half"]))
-            end
-        end
+        stages_to_half = [Float64(r["stages_to_half"]) for r in trial_results if r["stages_to_half"] !== nothing]
         
         if !isempty(stages_to_half)
             mean_s = mean(stages_to_half)
@@ -204,6 +204,11 @@ function main()
             std_s = NaN
         end
         
+        # Gel point by mass fraction (MD definition), alongside the node-fraction one above
+        stages_mass = [Float64(r["stages_to_half_mass"]) for r in trial_results if r["stages_to_half_mass"] !== nothing]
+        mean_m = isempty(stages_mass) ? NaN : mean(stages_mass)
+        std_m = length(stages_mass) > 1 ? std(stages_mass) : (isempty(stages_mass) ? NaN : 0.0)
+
         sys_result = copy(sys_cfg)
         sys_result["mean_stages"] = mean_s
         sys_result["std_stages"] = std_s
@@ -213,7 +218,7 @@ function main()
         sweep_results[tag] = sys_result
         
         open(csv_path, "a") do f
-            write(f, "$(sys_cfg["L"]),$(sys_cfg["mring"]),$(sys_cfg["nring"]),$(sys_cfg["mlin"]),$(sys_cfg["nlin"]),$(round(mean_s, digits=4)),$(round(std_s, digits=4)),$(length(stages_to_half))\n")
+            write(f, "$(sys_cfg["L"]),$(sys_cfg["mring"]),$(sys_cfg["nring"]),$(sys_cfg["mlin"]),$(sys_cfg["nlin"]),$(round(mean_s, digits=4)),$(round(std_s, digits=4)),$(length(stages_to_half)),$(round(mean_m, digits=4)),$(round(std_m, digits=4)),$(length(stages_mass))\n")
         end
         
         # Save trial results for this specific system
