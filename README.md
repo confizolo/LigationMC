@@ -1,143 +1,57 @@
-# LigMC — Julia Simulation + Python Plotting
+# LigationMC
 
-Particle DSMC Monte Carlo simulation of topological linking and gelation in
-ring-linear polymer blends.  Julia handles simulation and sweeps; Python
-handles fitting and post-processing plots.
+Monte Carlo model of the staged assembly of Olympic gels. At each stage, reactive linear polymers ligate and cyclise in a solution of rings. Every cyclising polymer links to the existing rings, and the ring network is tracked until gelation.
+This is the model of the paper on the progressive construction of Olympic gels (main text, Eq. 1 and Fig. 3A–C; SI, section "Monte Carlo model").
 
-## Model summary
+## Model
 
-At each stage:
+- **Ligation.** Linear polymers of lengths i and j ligate with rate (k1/V) K(i,j), where K(i,j) = (i^-α + j^-α)(i^ν + j^ν).
+- **Cyclisation.** A linear polymer of length q closes with rate k2 q^-β.
+- **Integration.** The kinetics are integrated with a particle direct-simulation Monte Carlo scheme (`src/DSMC.jl`). It uses running majorants and acceptance–rejection, and time advances with the thinned Gillespie clock.
+- **Linking.** A linear polymer of length l that cyclises links independently to every existing ring of length n, primary or cyclised, with probability 1 − exp(−a n l / V), where a = 0.20928 σ³.
+- **Stages.** Each stage injects the same linear polymers and rescales the box to keep the monomer density fixed (`src/Simulation.jl`).
+- **Gel point.** The gel is the largest connected component of the ring network. The gel point is the first stage at which it holds half of the ring mass.
 
-1. `mlin` linear polymers of length `nlin` are injected in a solution of `mring` ring polymers of length `nring`.
-2. A particle DSMC evolves merge and cyclisation events via acceptance-rejection
-   sampling until no linear chains remain.  Each step picks between a merge
-   attempt (probability `p_ann`) and a cyclisation attempt (`1 − p_ann`), where
-   `p_ann` is set by the ratio of majorant merge and cyclisation rates.  The
-   true rate is evaluated and the move is accepted with probability
-   `rate / majorant`.
-3. Every cyclisation creates a new ring that can link to existing rings with
-   Bernoulli probability derived from the Poisson mean
+Paper parameters (Rouse rates), in `paper/rouse_b2.env`:
 
-$$
-\mu = A\,\frac{n_{\mathrm{ring,target}}\,\ell_{\mathrm{cyc}}}{V_{\mathrm{box}}}.
-$$
-
-4. The ring graph is updated and gelation is detected from the largest connected
-   component fraction.
-
-The stage box length is rescaled to keep reference monomer density fixed:
-
-$$
-\phi_{\mathrm{ref}} = \frac{m_{\mathrm{ring}}n_{\mathrm{ring}} + m_{\mathrm{lin}}n_{\mathrm{lin}}}{L_0^3},
-\qquad
-L_{\mathrm{stage}} = \left(\frac{M_{\mathrm{total}}}{\phi_{\mathrm{ref}}}\right)^{1/3}.
-$$
-
-## Fitted parameters
-
-| Parameter | Value | Provenance |
+| Parameter | Value | Source |
 |---|---|---|
-| `k1` | 1.0 | Reference scale (arbitrary) |
-| `k2` | 7 928.46 | Fitted from MD cyclised-length PMF (nlin=64) via particle DSMC; JS div ≈ 6.5 × 10⁻⁴ |
-| `A` | 0.2093 | Fitted from MD valence-by-size data; RMSE = 0.133 |
-| `ν` | 0.5 | Ideal chain (Rouse) scaling |
+| k1 | 1 (MC time unit; 16.2 σ³/τ in MD, so 1/k1 = 0.062 τ) | maximum-likelihood fit of the MD stage-1 events (`vis/md_event_rates.py`, `vis/fit_rates.py` → `md_rates/fit_rates.json`) |
+| k2/k1 | 1.6449e-2 | same fit |
+| α, ν, β | 1, 1/2, 2 | Rouse dynamics, ideal chains |
+| a | 0.20928 σ³ | linking constant (`FITTED_A_DEFAULT` in `src/Simulation.jl`) |
 
-See `parameters/fitted_k1_k2.json` and `parameters/fitted_valence_model.json`.
+The command-line defaults of `src/SweepGelation.jl` are **not** the paper model. Always source `paper/rouse_b2.env` and pass `--k1 $K1 --k2 $K2 --alpha $ALPHA --nu $NU --beta $BETA`, as the `paper/*.sbatch` scripts do.
 
-### Fitting the Kinetics Model (k1 and k2)
+Optional switches:
+- `STOP_FRAC` (default 1) ends every stage once that fraction of the injected linear mass has cyclised. The SI 95% runs use it.
+- `DSMC_ADAPTIVE=1` affects only the stage-1 scans in `vis/`.
 
-The kinetic rates for merging ($k_1$) and cyclisation ($k_2$) determine the topological distribution of loop lengths generated during the polymerisation phase.
+## Layout
 
-1. **$k_1$ (Reference Scale):** This parameter is fixed to an arbitrary reference constant ($1.0$). Since we are primarily concerned with the final structural topology (the sequence of merge vs. cyclisation events) rather than the absolute physical kinetics time, fixing $k_1$ simply sets the baseline time scale, and all other physics are driven by the *ratio* of the rates.
-2. **$k_2$ (Cyclisation Rate):** This parameter is explicitly fitted using an optimization loop around the Particle DSMC engine. For a reference system (e.g., $n_{lin} = 64, m_{lin} = 6$), the DSMC algorithm simulates the complete polymerisation process to generate a Probability Mass Function (PMF) of the resulting cyclised ring lengths. We then computationally minimize the Jensen-Shannon (JS) divergence between the simulated DSMC PMF and the ground truth PMF extracted from the MD data to find the optimal $k_2$.
+| Path | Content |
+|---|---|
+| `src/` | The model: `PolymerUtils.jl` (rates), `DSMC.jl` (kinetics), `Network.jl` (ring graph, largest component), `Simulation.jl` (stages), `SweepGelation.jl` (grid sweeps, CLI). Julia 1.10, environment in `Project.toml`/`Manifest.toml`. |
+| `vis/` | Stage-1 scans and theory used in the paper: `stage1_*.jl`, `boxsize_convergence.jl`, `rate_env.jl`, `phi_c_theory.py`, `gel_conditions.py`, `b2_optimum.py`, `truncate_cycles.py`; MD rate fit: `md_event_rates.py`, `fit_rates.py`. |
+| `paper/` | One SLURM script per paper dataset, the parameter file `rouse_b2.env`, and the generators that write the CSVs read by the plotting code (`generate_mc_*.jl`, `build_mc_stats.py`, `derive_mc_gel_stages.py`). |
+| `md_rates/` | MD events and the fitted rates. |
+| `archive/` | Earlier rate models (α = 1/2, β = 1.75), other box sizes, pilots and old plotting. These are not used in the paper. |
 
-### Fitting the Linking Model (Valence Model)
+## Paper datasets
 
-The topological linking parameter $A = 0.2093$ is fitted directly against Molecular Dynamics (MD) tracking data. 
+Run from the repository root (`sbatch paper/<script>`). Set `JULIA` if `julia` is not on the `PATH`. The generated CSVs go to `$OUT_DIR`, which defaults to `../paper_figures`, the plotting directory of the companion MD repository.
 
-1. **MD Ground Truth:** For each cyclisation event in the MD reference simulations, the actual length of the newly cyclised ring ($\ell_{cyc}$) and the number of topological links formed with existing target rings ($n_{ring}$) are extracted.
-2. **Theoretical Expectation:** The expected number of links for each event is modelled as a Poisson process governed by the equation $\mu = A\,\frac{n_{\mathrm{target}}\,\ell_{\mathrm{cyc}}}{V_{\mathrm{box}}}$.
-3. **RMSE Minimization:** The parameter $A$ is numerically optimized by minimizing the Root Mean Squared Error (RMSE) between the theoretical expected links and the empirically observed MD link counts across all combinations of $n_{ring}$ and $\ell_{cyc}$.
+| Figure | Script | Output |
+|---|---|---|
+| Fig. 3D–F, SI cyclised valence, SI cyclised-ring sizes | `run_fig3_md_systems.sbatch`, then `python paper/derive_mc_gel_stages.py rouse_b2` in `$OUT_DIR` | `mc_gel_curves_rouse_b2.csv`, `mc_valence_at_stage20_rouse_b2.csv`, `si_data/mc_stage1_ring_sizes_rouse_b2.csv`, `mc_gel_stages_mass_rouse_b2.csv` |
+| Fig. 4A (network) | `julia --project=src paper/generate_mc_network_snapshots.jl L MRING NRING MLIN NLIN TRIAL N_STAGES OUT_DIR` with `rouse_b2.env` | `stage*_rings.csv`, `stage*_links.csv` |
+| Fig. 4B, SI boundary shape | `run_fig4b_stage1_cycles.sbatch`, `run_fig4b_stage1_phi.sbatch`, then `vis/phi_c_theory.py`, `vis/gel_conditions.py` | `sweep_stage1_cycles200_rouse_b2/`, `sweep_stage1_phi200_rouse_b2/`, `md_rates/*_rouse_b2.csv` |
+| Fig. 4C, SI f1 rows | `run_fig4c_map_L800.sbatch` then `python paper/build_mc_stats.py sweep_L800_rouse_b2 $OUT_DIR/mc_rouse_b2/stats_L800.csv`; `run_fig4c_stage1_boundary.sbatch` | `sweep_L800_rouse_b2/`, `sweep_stage1_boundary_rouse_b2/` |
+| SI box-size convergence | `run_si_box_convergence.sbatch` | `sweep_convergence_rouse_b2/` |
+| SI L = 80 vs L = 800 maps | `run_si_L80L800_small_maps.sbatch`, `run_si_L80L800_L800.sbatch`, `run_si_L80L800_L800_heavy.sbatch`, then `build_mc_stats.py` | `mc_rouse_b2/stats_L80small.csv`, `stats_L800small.csv` |
+| SI stage-1 kinetics | `run_si_stagetime.sbatch` (with `rouse_b2.env` for Rouse, the defaults α = ν = 1/2 for the hydrodynamic case) | `sweep_boxsize_convergence/` |
+| SI stage duration | `run_si_stage_duration.sbatch` | `sweep_stage1_gel_trace_rows/` |
+| SI 95% cyclisation | `run_si_s95_boundary.sbatch`, `run_si_s95_map.sbatch` | `sweep_stage1_phi200_rouse_b2_s95/`, `mc_rouse_b2/stats_L800_s95.csv` |
+| SI consolidation | `run_si_consolidation.sbatch` | `sweep_row_plus10_rouse_b2/` |
 
-## Repository layout
-
-```
-6_LigMC/
-├── src/
-│   ├── Project.toml            # Julia dependencies
-│   ├── Manifest.toml           # Resolved versions
-│   ├── PolymerUtils.jl         # c* scaling, kernels, constants
-│   ├── DSMC.jl                 # Particle DSMC engine (merge + cyclisation)
-│   ├── Network.jl              # Ring graph and Bernoulli linking
-│   ├── Simulation.jl           # Multi-stage trial runner
-│   ├── RunSingle.jl            # CLI: single system
-│   ├── SweepGelation.jl        # CLI: grid sweep
-│   └── ScalingMrNr.jl          # CLI: m_r·n_r scaling analysis
-├── vis/
-│   ├── fit_dsmc.py             # Fit k2 to MD cyclised-length PMF
-│   ├── fit_valence.py          # Fit A to MD valence data
-│   ├── plot_sim_vs_md_by_nlin.py
-│   ├── plot_valence_md_comparison.py
-│   ├── compare_gel_point_time.py
-│   ├── compare_links_per_stage.py
-│   ├── plot_gelation_phase_diagram.py
-│   └── make_all_comparisons.sh
-├── parameters/                 # Diagnostic plots + fitted parameter JSONs
-└── README.md
-```
-
-## Setup
-
-```bash
-cd src
-julia -e 'using Pkg; Pkg.activate("."); Pkg.instantiate()'
-cd ..
-```
-
-## Usage
-
-Run one system:
-
-```bash
-julia --project=src src/RunSingle.jl \
-    --mring 78 --nring 512 --mlin 6 --nlin 64 \
-    --trials 1000 --n_stages 100 --out_dir ./results
-```
-
-Run the standard 16-system matrix:
-
-```bash
-julia --project=src src/SweepGelation.jl \
-    --nring_min 256 --nring_max 1040 --nring_step 256 \
-    --nlin_min 64 --nlin_max 176 --nlin_step 32 \
-    --trials 1000 --n_stages 100 --L 80 --resume \
-    --out_dir ./results
-```
-
-Refit k2 from MD data:
-
-```bash
-python vis/fit_dsmc.py
-```
-
-Refit parameter A from MD valence data:
-
-```bash
-python vis/fit_valence.py
-```
-
-Plot DSMC vs MD cyclised-length PMFs:
-
-```bash
-python vis/plot_sim_vs_md_by_nlin.py \
-    --md_csv /path/to/dist_cyclized_linear_length_by_nlin_all_systems.csv \
-    --fit_json parameters/fitted_k1_k2.json \
-    --nlins 64,96,128,160
-```
-
-
-## Notes for reproducibility
-
-- Trial seeds are deterministic (`42 + t * 1337`).
-- Stage indexing is 1-based in Julia.
-- `stages_to_half = nothing` means the trial did not cross 50 % by `n_stages`.
+The detailed map from every figure and number to code and data is in `PAPER_MAP.md`.
