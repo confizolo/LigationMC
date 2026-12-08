@@ -26,3 +26,6 @@ GEMINI.md
 md_rates/phi_c_theory*.csv
 results/
 test/
+
+# Not part of the published code (kept on the cluster only)
+/archive/
