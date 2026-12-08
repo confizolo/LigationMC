@@ -21,11 +21,11 @@ Paper parameters (Rouse rates), in `paper/rouse_b2.env`:
 | α, ν, β | 1, 1/2, 2 | Rouse dynamics, ideal chains |
 | a | 0.20928 σ³ | linking constant (`FITTED_A_DEFAULT` in `src/Simulation.jl`) |
 
-The command-line defaults of `src/SweepGelation.jl` are **not** the paper model. Always source `paper/rouse_b2.env` and pass `--k1 $K1 --k2 $K2 --alpha $ALPHA --nu $NU --beta $BETA`, as the `paper/*.sbatch` scripts do.
+These are the defaults of `src/`, of the scans in `vis/` and of the generators in `paper/`. `paper/rouse_b2.env` sets the same values explicitly for the SLURM scripts.
 
 Optional switches:
 - `STOP_FRAC` (default 1) ends every stage once that fraction of the injected linear mass has cyclised. The SI 95% runs use it.
-- `DSMC_ADAPTIVE=1` affects only the stage-1 scans in `vis/`.
+- `DSMC_ADAPTIVE` (default 1) switches the adaptive majorants of the stage-1 scans in `vis/`. The full multi-stage runs (`src/Simulation.jl`) do not use them.
 
 ## Layout
 
@@ -35,7 +35,6 @@ Optional switches:
 | `vis/` | Stage-1 scans and theory used in the paper: `stage1_*.jl`, `boxsize_convergence.jl`, `rate_env.jl`, `phi_c_theory.py`, `gel_conditions.py`, `b2_optimum.py`, `truncate_cycles.py`; MD rate fit: `md_event_rates.py`, `fit_rates.py`. |
 | `paper/` | One SLURM script per paper dataset, the parameter file `rouse_b2.env`, and the generators that write the CSVs read by the plotting code (`generate_mc_*.jl`, `build_mc_stats.py`, `derive_mc_gel_stages.py`). |
 | `md_rates/` | MD events and the fitted rates. |
-| `archive/` | Earlier rate models (α = 1/2, β = 1.75), other box sizes, pilots and old plotting. These are not used in the paper. |
 
 ## Paper datasets
 

@@ -1,6 +1,6 @@
-# Re-run the k2=0.177065 L=80 reference trials (same seeds as mc_valence_at_gelation_k2_0177.csv)
+# The 16 L=80 reference systems with the paper rates (defaults, paper/rouse_b2.env) and fixed seeds,
 # up to a fixed stage STAGE, independent of gelation, and record ring valences there.
-# Usage: julia generate_mc_valence_at_stage_k2_0177.jl [STAGE]   (default 20)
+# Usage: julia --project=src paper/generate_mc_valence_at_stage.jl [STAGE]   (default 20); output in $OUT_DIR
 const SCRIPT_DIR = @__DIR__
 const ROOT_DIR = dirname(SCRIPT_DIR)
 
@@ -12,12 +12,12 @@ include(joinpath(ROOT_DIR, "src/Simulation.jl"))
 using .PolymerUtils, .DSMC, .Network, .SimulationMC, Graphs, Random, Base.Threads, Printf
 
 const K1_FIT = 1.0
-# rates from env (defaults = original model); MODEL_TAG names the output (default k2_0177)
-const K2_FIT = parse(Float64, get(ENV, "K2", "0.177065"))
-const ALPHA_FIT = parse(Float64, get(ENV, "ALPHA", "0.5"))
+# rates from env (defaults = paper model, paper/rouse_b2.env); MODEL_TAG names the output (default rouse_b2)
+const K2_FIT = parse(Float64, get(ENV, "K2", "0.01644893718547914"))
+const ALPHA_FIT = parse(Float64, get(ENV, "ALPHA", "1.0"))
 const NU_FIT = parse(Float64, get(ENV, "NU", "0.5"))
-const BETA_FIT = parse(Float64, get(ENV, "BETA", "NaN"))
-const MODEL_TAG = get(ENV, "MODEL_TAG", "k2_0177")
+const BETA_FIT = parse(Float64, get(ENV, "BETA", "2.0"))
+const MODEL_TAG = get(ENV, "MODEL_TAG", "rouse_b2")
 const VAL_A_FIT = 0.20927677484111143
 const STAGE = isempty(ARGS) ? 20 : parse(Int, ARGS[1])
 const N_TRIALS = 200

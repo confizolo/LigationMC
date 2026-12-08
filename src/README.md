@@ -8,4 +8,4 @@
 | `Simulation.jl` | Staged protocol: injection, box rescaling, linking of each cyclised ring, gel detection; optional `STOP_FRAC`. |
 | `SweepGelation.jl` | Command-line sweep over (N_ring, N_lin); writes `results_all.json` per system. `julia --project=src src/SweepGelation.jl --help`. |
 
-Paper parameters: `../paper/rouse_b2.env` (see the top-level README). The CLI defaults are not the paper model.
+Defaults are the paper parameters (k1 = 1, k2 = 0.016449, α = 1, ν = 1/2, β = 2, a = 0.20928), also in `../paper/rouse_b2.env`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mc_gel_stages_mass_<tag>.csv from mc_gel_curves_<tag>.csv: first stage at which the LCC holds at least half of the
 ring mass (gel_mass) or of the rings (gel_node); -1 if never within the simulated stages.
-Usage: python3 derive_mc_gel_stages.py TAG   (e.g. k2_0177, rouse)"""
+Usage: python3 derive_mc_gel_stages.py TAG   (rouse_b2), run in the directory of mc_gel_curves_TAG.csv"""
 import sys
 import pandas as pd
 

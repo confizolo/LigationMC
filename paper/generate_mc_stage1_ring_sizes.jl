@@ -15,8 +15,8 @@ open(out, "w") do io
     println(io, "nlin,mlin,trial,m")
     for (nlin, mlin) in SYSTEMS
         for t in 1:n_trials
-            events, _ = run_dsmc!(fill(nlin, mlin), 1.0, k2; box_volume=80.0^3, alpha=parse(Float64, get(ENV, "ALPHA", "0.5")),
-                                  nu=parse(Float64, get(ENV, "NU", "0.5")), beta=parse(Float64, get(ENV, "BETA", "NaN")),
+            events, _ = run_dsmc!(fill(nlin, mlin), 1.0, k2; box_volume=80.0^3, alpha=parse(Float64, get(ENV, "ALPHA", "1.0")),
+                                  nu=parse(Float64, get(ENV, "NU", "0.5")), beta=parse(Float64, get(ENV, "BETA", "2.0")),
                                   seed=1000 * nlin + t, max_steps=10_000_000)
             for e in events
                 e isa CyclisationEvent && println(io, "$nlin,$mlin,$t,$(div(e.ring_length, nlin))")

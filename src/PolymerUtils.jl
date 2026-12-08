@@ -49,13 +49,13 @@ end
 mobility(i::Int, alpha::Float64, ne::Float64) =
     i <= ne ? Float64(i)^(-alpha) : ne^(2.0 - alpha) * Float64(i)^(-2.0)
 
-function smoluchowski_kernel(i::Int, j::Int; alpha::Float64=0.5, nu::Float64=0.5, ne::Float64=Inf)::Float64
+function smoluchowski_kernel(i::Int, j::Int; alpha::Float64=1.0, nu::Float64=0.5, ne::Float64=Inf)::Float64
     # Pair kernel used for merge propensity a_ij = k1 * n_i * n_j * K(i,j).
     isinf(ne) && return (Float64(i)^(-alpha) + Float64(j)^(-alpha)) * (Float64(i)^nu + Float64(j)^nu)
     return (mobility(i, alpha, ne) + mobility(j, alpha, ne)) * (Float64(i)^nu + Float64(j)^nu)
 end
 
-function cyclisation_rate(length::Int, k2::Float64; nu::Float64=0.5, beta::Float64=NaN, ne::Float64=Inf)::Float64
+function cyclisation_rate(length::Int, k2::Float64; nu::Float64=0.5, beta::Float64=2.0, ne::Float64=Inf)::Float64
     # Larger chains cyclise more slowly: k2 q^-beta, with beta = 4 nu unless given.
     b = isnan(beta) ? 4.0 * nu : beta
     length <= ne && return k2 * (Float64(length)^(-b))

@@ -59,21 +59,21 @@ reacted, and the times at which each fraction in `time_fractions` of the linear 
 recomputed from the surviving chains each time their number halves (r_max never decreases otherwise, so
 the last, longest chains are accepted only once per ~(l/N_lin)^(4nu) trials), and the closure time of the
 last chain is drawn directly from its exponential distribution. Both steps are exact.
-`beta` (closure exponent, default 4nu) and `ne` (entanglement crossover, default off): see PolymerUtils.
+`beta` (closure exponent, default 2; NaN = 4nu) and `ne` (entanglement crossover, default off): see PolymerUtils.
 """
 function run_dsmc!(
     linear_lengths::Vector{Int},
     k1::Float64,
     k2::Float64;
     box_volume::Float64=512000.0,
-    alpha::Float64=0.5,
+    alpha::Float64=1.0,
     nu::Float64=0.5,
     seed::Union{Int, Nothing}=nothing,
     max_steps::Int=500000,
     initial_time::Float64=0.0,
     time_fractions::Vector{Float64}=[0.5, 0.8, 0.9, 0.95],
     adaptive::Bool=false,
-    beta::Float64=NaN,
+    beta::Float64=2.0,
     ne::Float64=Inf
 )
     rng = seed === nothing ? Random.default_rng() : Random.Xoshiro(seed)

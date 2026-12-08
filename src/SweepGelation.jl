@@ -73,15 +73,15 @@ function parse_commandline()
         "--alpha"
             help = "Smoluchowski alpha parameter"
             arg_type = Float64
-            default = 0.5
+            default = 1.0
         "--nu"
             help = "Flory scaling exponent"
             arg_type = Float64
             default = 0.5
         "--beta"
-            help = "Closure exponent, k2 q^-beta (NaN = 4nu)"
+            help = "Closure exponent, k2 q^-beta (default 2; NaN = 4nu)"
             arg_type = Float64
-            default = NaN
+            default = 2.0
         "--val_A"
             help = "Valence model parameter A"
             arg_type = Float64

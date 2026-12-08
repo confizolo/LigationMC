@@ -9,7 +9,7 @@ import numpy as np, pandas as pd
 
 A = 0.20927677484111143
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-TAG = os.environ.get('MODEL_TAG', 'rouse')
+TAG = os.environ.get('MODEL_TAG', 'rouse_b2')
 OUT = os.path.join(ROOT, 'md_rates', 'phi_c_theory.csv' if TAG == 'rouse' else f'phi_c_theory_{TAG}.csv')
 
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fig. 3 (b-d) and SI S1 MC data with the Rouse-merge rates with beta = 2 (rouse_b2.env): L = 80 reference systems, same seeds as the k2_0177 files.
+# Fig. 3D-F and SI MC data (paper rates, rouse_b2.env): the 16 L = 80 reference systems with fixed seeds.
 #SBATCH --job-name=fig3b2
 #SBATCH --partition=long
 #SBATCH --cpus-per-task=16

@@ -11,10 +11,10 @@ nlin, m80 = parse(Int, ARGS[1]), parse(Float64, ARGS[2])
 out, trials = ARGS[3], parse(Int, ARGS[4])
 Ls = parse.(Float64, ARGS[5:end])
 adaptive = get(ENV, "DSMC_ADAPTIVE", "1") == "1"
-# rate parameters (defaults = current model): env K1, K2, ALPHA, NU, BETA (closure exponent; default 4 NU), NE
-K1 = parse(Float64, get(ENV, "K1", "1.0")); K2 = parse(Float64, get(ENV, "K2", "0.177065"))
-ALPHA = parse(Float64, get(ENV, "ALPHA", "0.5")); NU = parse(Float64, get(ENV, "NU", "0.5"))
-BETA = parse(Float64, get(ENV, "BETA", "NaN")); NE = parse(Float64, get(ENV, "NE", "Inf"))
+# rate parameters (defaults = paper model, paper/rouse_b2.env): env K1, K2, ALPHA, NU, BETA (closure exponent; default 4 NU), NE
+K1 = parse(Float64, get(ENV, "K1", "1.0")); K2 = parse(Float64, get(ENV, "K2", "0.01644893718547914"))
+ALPHA = parse(Float64, get(ENV, "ALPHA", "1.0")); NU = parse(Float64, get(ENV, "NU", "0.5"))
+BETA = parse(Float64, get(ENV, "BETA", "2.0")); NE = parse(Float64, get(ENV, "NE", "Inf"))
 TOPEN = [1e6, 1e7, 1e8, 1e9]
 open(out, "w") do io
     println(io, "nlin,L,mlin,trial,adaptive,t50,t80,t90,t95,t_end,longest_ring_linears,",

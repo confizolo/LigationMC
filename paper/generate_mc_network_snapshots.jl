@@ -13,9 +13,9 @@ out_dir = ARGS[8]
 mkpath(out_dir)
 
 cfg = Dict{String, Any}("L" => L, "mring" => mring, "nring" => nring, "mlin" => mlin, "nlin" => nlin,
-                        "k1" => parse(Float64, get(ENV, "K1", "1.0")), "k2" => parse(Float64, get(ENV, "K2", "0.177065")),
-                        "alpha" => parse(Float64, get(ENV, "ALPHA", "0.5")), "nu" => parse(Float64, get(ENV, "NU", "0.5")),
-                        "beta" => parse(Float64, get(ENV, "BETA", "NaN")),   # rates from the model env file (source ../6_LigMC/rouse_b2.env)
+                        "k1" => parse(Float64, get(ENV, "K1", "1.0")), "k2" => parse(Float64, get(ENV, "K2", "0.01644893718547914")),
+                        "alpha" => parse(Float64, get(ENV, "ALPHA", "1.0")), "nu" => parse(Float64, get(ENV, "NU", "0.5")),
+                        "beta" => parse(Float64, get(ENV, "BETA", "2.0")),   # rates from the model env file (source ../6_LigMC/rouse_b2.env)
                         "val_A" => 0.20927677484111143, "max_steps" => 10_000_000_000,
                         "seed" => 42 + trial * 1337)              # seed scheme of run_trials_for_system
 rng = Random.Xoshiro(cfg["seed"])

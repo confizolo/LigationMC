@@ -12,12 +12,12 @@ const A = 0.20927677484111143
 rng_of(s) = (a = parse.(Int, split(s, ":")); a[1]:a[2]:a[3])
 L, ccsr, ccsl = parse(Float64, ARGS[1]), parse(Float64, ARGS[2]), parse(Float64, ARGS[3])
 trials = parse(Int, ARGS[4]); nlins, nrings = rng_of(ARGS[5]), rng_of(ARGS[6]); out = ARGS[7]
-# rate parameters (defaults = current model): env K1, K2, ALPHA, NU, BETA (closure exponent; default 4 NU), NE,
-# DSMC_ADAPTIVE (default 0 here, so existing scans are reproduced exactly)
-K1 = parse(Float64, get(ENV, "K1", "1.0")); K2 = parse(Float64, get(ENV, "K2", "0.177065"))
-ALPHA = parse(Float64, get(ENV, "ALPHA", "0.5")); NU = parse(Float64, get(ENV, "NU", "0.5"))
-BETA = parse(Float64, get(ENV, "BETA", "NaN")); NE = parse(Float64, get(ENV, "NE", "Inf"))
-ADAPTIVE = get(ENV, "DSMC_ADAPTIVE", "0") == "1"
+# rate parameters (defaults = paper model, paper/rouse_b2.env): env K1, K2, ALPHA, NU, BETA (closure exponent; default 4 NU), NE,
+# DSMC_ADAPTIVE (default 1)
+K1 = parse(Float64, get(ENV, "K1", "1.0")); K2 = parse(Float64, get(ENV, "K2", "0.01644893718547914"))
+ALPHA = parse(Float64, get(ENV, "ALPHA", "1.0")); NU = parse(Float64, get(ENV, "NU", "0.5"))
+BETA = parse(Float64, get(ENV, "BETA", "2.0")); NE = parse(Float64, get(ENV, "NE", "Inf"))
+ADAPTIVE = get(ENV, "DSMC_ADAPTIVE", "1") == "1"
 V = L^3
 
 function find!(p, i)

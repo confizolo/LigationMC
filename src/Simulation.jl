@@ -11,7 +11,7 @@ using Graphs
 export run_single_trial, run_trials_for_system
 
 const FITTED_K1_DEFAULT = 1.0
-const FITTED_K2_DEFAULT = 0.177065
+const FITTED_K2_DEFAULT = 0.01644893718547914   # k2/k1 from the MD stage-1 fit (alpha = 1, beta = 2)
 const FITTED_A_DEFAULT = 0.20927677484111143
 
 function first_stage_to_half(fracs::Vector{Float64})::Union{Int, Nothing}
@@ -30,7 +30,7 @@ function run_stage!(network::NetworkBuilder, config::Dict, stage::Int, phi_ref::
     events, final_time, frac_times = run_dsmc!(linears, Float64(config["k1"]), Float64(config["k2"]);
                        box_volume=box_volume,
                        alpha=Float64(config["alpha"]), nu=Float64(config["nu"]),
-                       beta=Float64(get(config, "beta", NaN)),
+                       beta=Float64(get(config, "beta", 2.0)),
                        seed=stage_seed, max_steps=config["max_steps"], initial_time=current_time)
     n_events = length(events)
 
@@ -141,7 +141,7 @@ function run_single_trial(config::Dict{String, Any})::Dict{String, Any}
     return Dict{String, Any}(
         "seed" => config["seed"],
         "rates" => Dict("k1" => config["k1"], "k2" => config["k2"], "alpha" => config["alpha"], "nu" => config["nu"],
-                        "beta" => isnan(Float64(get(config, "beta", NaN))) ? 4 * config["nu"] : config["beta"]),
+                        "beta" => isnan(Float64(get(config, "beta", 2.0))) ? 4 * config["nu"] : config["beta"]),
         "largest_component_fraction" => stage_fractions,
         "stages_to_half" => half_stage,
         "largest_component_mass_fraction" => stage_mass_fractions,

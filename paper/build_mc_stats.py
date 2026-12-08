@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-system statistics (same columns as eddie_mass_k2_0177/stats_L800ext.csv, mass-based gel definition) from the
+"""Per-system statistics (mass-based gel definition) from the
 per-trial results_all.json of a full-MC sweep directory, e.g. 6_LigMC/sweep_L800_rouse or sweep_row_plus10_rouse.
 Gelation stage = stages_to_half_mass (largest component >= 1/2 of the mass); gel+k = largest-component mass fraction
 k stages after gelation. Unfinished systems (no results_all.json yet) are skipped.
