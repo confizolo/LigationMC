@@ -1,7 +1,7 @@
 module PolymerUtils
 
 export RESULTS_DIR, REFERENCE_N, RG_RING_128, RG_LINEAR_128
-export calculate_polymer_numbers, smoluchowski_kernel, cyclisation_rate, valence_model
+export calculate_polymer_numbers, smoluchowski_kernel, cyclisation_rate
 
 const RESULTS_DIR = "/storage/cmstore02/groups/TAPLab/fconforto-projects/fconforto-olympic-gels-mc"
 
@@ -43,22 +43,23 @@ function calculate_polymer_numbers(
     return (mr, ml)
 end
 
-function smoluchowski_kernel(i::Int, j::Int; alpha::Float64=1.0, nu::Float64=0.5)::Float64
+# Optional entanglement crossover (off by default, ne = Inf): above ne monomers the mobility follows reptation,
+# i^-alpha -> ne^(2-alpha) i^-2, and closure follows the disengagement time, q^-beta -> ne^(3-beta) q^-3
+# (both continuous at ne).
+mobility(i::Int, alpha::Float64, ne::Float64) =
+    i <= ne ? Float64(i)^(-alpha) : ne^(2.0 - alpha) * Float64(i)^(-2.0)
+
+function smoluchowski_kernel(i::Int, j::Int; alpha::Float64=0.5, nu::Float64=0.5, ne::Float64=Inf)::Float64
     # Pair kernel used for merge propensity a_ij = k1 * n_i * n_j * K(i,j).
-    return (Float64(i)^(-alpha) + Float64(j)^(-alpha)) * (Float64(i)^nu + Float64(j)^nu)
+    isinf(ne) && return (Float64(i)^(-alpha) + Float64(j)^(-alpha)) * (Float64(i)^nu + Float64(j)^nu)
+    return (mobility(i, alpha, ne) + mobility(j, alpha, ne)) * (Float64(i)^nu + Float64(j)^nu)
 end
 
-function cyclisation_rate(length::Int, k2::Float64; nu::Float64=0.5)::Float64
-    # Larger chains cyclise more slowly through the power-law scaling exponent nu.
-    return k2 * (Float64(length)^(-4.0 * nu))
-end
-
-function valence_model(l_cyc::Int, n_total::Int, A::Float64, box_volume::Float64=1.0)::Float64
-    if l_cyc <= 0 || n_total <= 0 || box_volume <= 0.0
-        return 0.0
-    end
-    concentration_proxy = (Float64(n_total) * Float64(l_cyc)) / box_volume
-    return A * concentration_proxy
+function cyclisation_rate(length::Int, k2::Float64; nu::Float64=0.5, beta::Float64=NaN, ne::Float64=Inf)::Float64
+    # Larger chains cyclise more slowly: k2 q^-beta, with beta = 4 nu unless given.
+    b = isnan(beta) ? 4.0 * nu : beta
+    length <= ne && return k2 * (Float64(length)^(-b))
+    return k2 * ne^(3.0 - b) * Float64(length)^(-3.0)
 end
 
 end

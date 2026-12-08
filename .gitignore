@@ -12,3 +12,13 @@ mr_nr_scaling.csv
 # Internal planning artifacts
 implementation_plan.md
 task.md
+
+# Data and run outputs
+sweep_*/
+logs_*/
+eddie_archive/
+md_runs_real_time/
+vis_out/
+*.out
+*.err
+GEMINI.md
