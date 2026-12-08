@@ -43,10 +43,11 @@ def simulate_dsmc_length_pmf(
     nu: float,
     n_trials: int,
     rng: np.random.Generator,
+    box_volume: float = 512000.0,
 ) -> dict[int, float]:
     """Particle DSMC producing the cyclised-ring-length PMF."""
     alpha = 1.0
-    density = k1 * mlin
+    density = k1 * (mlin / box_volume)
     counts: dict[int, int] = {}
 
     for _ in range(n_trials):
@@ -64,8 +65,8 @@ def simulate_dsmc_length_pmf(
             if n_chains > 1:
                 p_ann = 1.0 / (
                     1.0
-                    + (2.0 * mlin * r_max)
-                    / ((n_chains - 1) * density * k_max)
+                    + (2.0 * r_max)
+                    / (((n_chains - 1) / box_volume) * k1 * k_max)
                 )
             else:
                 p_ann = 0.0
@@ -129,21 +130,23 @@ def main() -> None:
     nu = 0.5
     nlin = 64
     mlin = 6
+    L_ref = 80.0
+    box_volume = L_ref ** 3  # 512,000.0
     n_trials = 20000
 
     def objective(k2: float) -> float:
         if k2 <= 0:
             return 1e6
         rng = np.random.default_rng(42)
-        sim_pmf = simulate_dsmc_length_pmf(k1, k2, nlin, mlin, nu, n_trials, rng)
+        sim_pmf = simulate_dsmc_length_pmf(k1, k2, nlin, mlin, nu, n_trials, rng, box_volume=box_volume)
         js = _js_divergence(sim_pmf, md_pmf)
-        print(f"k2 = {k2:.2f} -> JS = {js:.6e}")
+        print(f"k2 = {k2:.6e} -> JS = {js:.6e}")
         return js
 
     print("\nStarting optimization...")
     res = minimize_scalar(
-        objective, bounds=(5000, 15000), method="bounded",
-        options={"xatol": 1.0, "maxiter": 50},
+        objective, bounds=(0.005, 0.030), method="bounded",
+        options={"xatol": 1e-6, "maxiter": 50},
     )
 
     print("\nOptimization Complete:")

@@ -22,3 +22,7 @@ vis_out/
 *.out
 *.err
 GEMINI.md
+
+md_rates/phi_c_theory*.csv
+results/
+test/

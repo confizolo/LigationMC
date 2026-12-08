@@ -43,16 +43,14 @@ def _load_trial_results(run_dir: str) -> list[dict]:
         with open(results_all_json, "r") as handle:
             payload = json.load(handle)
         if isinstance(payload, dict):
-            for value in payload.values():
-                return value
+            return next(iter(payload.values()))
                 
     results_all = os.path.join(run_dir, "results_all.pkl")
     if os.path.exists(results_all):
         with open(results_all, "rb") as handle:
             payload = pickle.load(handle)
         if isinstance(payload, dict):
-            for value in payload.values():
-                return value
+            return next(iter(payload.values()))
                 
     for fname in os.listdir(run_dir):
         if fname.startswith("results_") and fname.endswith(".pkl"):
@@ -66,14 +64,7 @@ def _load_trial_results(run_dir: str) -> list[dict]:
 
 
 def _extract_stages_to_half(trial_results: list[dict]) -> np.ndarray:
-    values = []
-    for item in trial_results:
-        val = item.get("stages_to_half")
-        if val is None:
-            values.append(np.nan)
-        else:
-            values.append(float(val))
-    return np.asarray(values, dtype=float)
+    return np.array([float(item.get("stages_to_half", np.nan)) if item.get("stages_to_half") is not None else np.nan for item in trial_results])
 
 
 def load_gel_point_file(path: str) -> list[GelRecord]:
